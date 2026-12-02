@@ -1,6 +1,6 @@
 
 // Dados demonstrativos do almoxarifado
-const inventoryItems = [
+const defaultInventoryItems = [
   { id: "EQ-001", name: "Motor elétrico WEG 5CV", type: "Equipamento", status: "Em uso" },
   { id: "EQ-002", name: "Bomba centrífuga 2 pol.", type: "Equipamento", status: "No estoque" },
   { id: "EQ-003", name: "Esmerilhadeira angular", type: "Equipamento", status: "Movido para Manutenção" },
@@ -15,6 +15,40 @@ const inventoryItems = [
   { id: "MT-025", name: "Óleo lubrificante ISO 68", type: "Material", status: "Em uso" }
 ];
 
+// Armazenamento local do navegador
+const STORAGE_KEY = "manuvia-inventory";
+
+function loadInventory() {
+  try {
+    const savedItems = localStorage.getItem(STORAGE_KEY);
+
+    if (savedItems !== null) {
+      const parsedItems = JSON.parse(savedItems);
+
+      if (Array.isArray(parsedItems)) {
+        return parsedItems;
+      }
+    }
+  } catch (error) {
+    console.error("Erro ao carregar o estoque:", error);
+  }
+
+  return defaultInventoryItems.map(item => ({ ...item }));
+}
+
+let inventoryItems = loadInventory();
+
+function saveInventory() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(inventoryItems));
+    return true;
+  } catch (error) {
+    console.error("Erro ao salvar o estoque:", error);
+    alert("Não foi possível salvar os dados neste navegador.");
+    return false;
+  }
+}
+
 // Data atual
 const dateElement = document.getElementById("today-date");
 
@@ -26,22 +60,42 @@ if (dateElement) {
   }).format(new Date());
 }
 
-// Indicadores do painel
-const total = inventoryItems.length;
-const inUse = inventoryItems.filter(item => item.status === "Em uso").length;
-const stored = inventoryItems.filter(item => item.status === "No estoque").length;
+// Atualizar indicadores do estoque e do painel
+function updateInventoryStats() {
+  const total = inventoryItems.length;
 
-[
-  ["total-items", total],
-  ["inventory-total", total],
-  ["in-use-items", inUse],
-  ["inventory-use", inUse],
-  ["stored-items", stored],
-  ["inventory-stock", stored]
-].forEach(([id, value]) => {
-  const element = document.getElementById(id);
-  if (element) element.textContent = value;
-});
+  const inUse = inventoryItems.filter(
+    item => item.status === "Em uso"
+  ).length;
+
+  const stored = inventoryItems.filter(
+    item => item.status === "No estoque"
+  ).length;
+
+  [
+    ["total-items", total],
+    ["inventory-total", total],
+    ["in-use-items", inUse],
+    ["inventory-use", inUse],
+    ["stored-items", stored],
+    ["inventory-stock", stored]
+  ].forEach(([id, value]) => {
+    const element = document.getElementById(id);
+
+    if (element) {
+      element.textContent = value;
+    }
+  });
+
+  const inventoryCount = document.getElementById("inventory-count");
+
+  if (inventoryCount) {
+    inventoryCount.textContent =
+      `${total} ${total === 1 ? "registro" : "registros"}`;
+  }
+}
+
+updateInventoryStats();
 
 // Carrinho de solicitação
 const selectedItems = new Set();
@@ -55,13 +109,14 @@ function updateCart() {
 
   document.querySelectorAll("[data-add]").forEach(button => {
     const isSelected = selectedItems.has(button.dataset.add);
+
     button.textContent = isSelected ? "Adicionado ✓" : "Adicionar";
     button.classList.toggle("added", isSelected);
     button.setAttribute("aria-pressed", String(isSelected));
   });
 }
 
-// Pesquisa e filtros do estoque
+// Elementos da página de estoque
 const searchInput = document.getElementById("inventory-search");
 const statusFilter = document.getElementById("status-filter");
 const inventoryList = document.getElementById("inventory-list");
@@ -76,11 +131,30 @@ function iconClass(type) {
   return type === "Material" ? "green-thumb" : "";
 }
 
+// Proteger os dados exibidos na tabela
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, character => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    };
+
+    return entities[character];
+  });
+}
+
+// Mostrar os itens na tabela
 function renderInventory() {
   if (!inventoryList) return;
 
-  const term = searchInput.value.trim().toLocaleLowerCase("pt-BR");
-  const selectedStatus = statusFilter.value;
+  const term = searchInput
+    ? searchInput.value.trim().toLocaleLowerCase("pt-BR")
+    : "";
+
+  const selectedStatus = statusFilter ? statusFilter.value : "";
 
   const filtered = inventoryItems.filter(item => {
     const matchesText =
@@ -95,30 +169,61 @@ function renderInventory() {
     return matchesText && matchesStatus;
   });
 
-  inventoryList.innerHTML = filtered.map(item => `
-    <tr>
-      <td><span class="item-id">${item.id}</span></td>
-      <td>
-        <div class="item-cell">
-          <span class="item-thumb ${iconClass(item.type)}">
-            ${item.type === "Equipamento" ? "⚙" : "◈"}
+  inventoryList.innerHTML = filtered.map(item => {
+    const id = escapeHTML(item.id);
+    const name = escapeHTML(item.name);
+    const type = escapeHTML(item.type);
+    const status = escapeHTML(item.status);
+    const isSelected = selectedItems.has(item.id);
+
+    return `
+      <tr>
+        <td>
+          <span class="item-id">${id}</span>
+        </td>
+
+        <td>
+          <div class="item-cell">
+            <span class="item-thumb ${iconClass(item.type)}">
+              ${item.type === "Equipamento" ? "⚙" : "◈"}
+            </span>
+
+            <span>
+              <strong>${name}</strong>
+              <small>${type}</small>
+            </span>
+          </div>
+        </td>
+
+        <td>
+          <span class="status ${statusClass(item.status)}">
+            ${status}
           </span>
-          <span>
-            <strong>${item.name}</strong>
-            <small>${item.type}</small>
-          </span>
-        </div>
-      </td>
-      <td><span class="status ${statusClass(item.status)}">${item.status}</span></td>
-      <td>
-        <button class="add-item-button" type="button"
-          data-add="${item.id}"
-          aria-pressed="${selectedItems.has(item.id)}">
-          ${selectedItems.has(item.id) ? "Adicionado ✓" : "Adicionar"}
-        </button>
-      </td>
-    </tr>
-  `).join("");
+        </td>
+
+        <td>
+          <div class="item-actions">
+            <button
+              class="add-item-button ${isSelected ? "added" : ""}"
+              type="button"
+              data-add="${id}"
+              aria-pressed="${isSelected}"
+            >
+              ${isSelected ? "Adicionado ✓" : "Adicionar"}
+            </button>
+
+            <button
+              class="delete-item-button"
+              type="button"
+              data-remove="${id}"
+            >
+              Remover
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
 
   const count = document.getElementById("results-count");
   const empty = document.getElementById("empty-state");
@@ -130,7 +235,10 @@ function renderInventory() {
     }`;
   }
 
-  if (empty) empty.hidden = filtered.length !== 0;
+  if (empty) {
+    empty.hidden = filtered.length !== 0;
+  }
+
   if (tableWrap) {
     tableWrap.classList.toggle("has-no-results", filtered.length === 0);
   }
@@ -139,43 +247,181 @@ function renderInventory() {
 }
 
 // Eventos de pesquisa e filtros
-if (searchInput && statusFilter && inventoryList) {
+if (searchInput) {
   searchInput.addEventListener("input", renderInventory);
-  statusFilter.addEventListener("change", renderInventory);
-
-  const clearButton = document.getElementById("clear-filters");
-
-  if (clearButton) {
-    clearButton.addEventListener("click", event => {
-      event.preventDefault();
-      searchInput.value = "";
-      statusFilter.value = "";
-      renderInventory();
-      searchInput.focus();
-    });
-  }
-
-  renderInventory();
-
-  if (window.location.hash === "#pesquisa") {
-    searchInput.focus();
-  }
 }
 
-// Adicionar ou remover itens da solicitação
+if (statusFilter) {
+  statusFilter.addEventListener("change", renderInventory);
+}
+
+const clearButton = document.getElementById("clear-filters");
+
+if (clearButton) {
+  clearButton.addEventListener("click", event => {
+    event.preventDefault();
+
+    if (searchInput) searchInput.value = "";
+    if (statusFilter) statusFilter.value = "";
+
+    renderInventory();
+
+    if (searchInput) searchInput.focus();
+  });
+}
+
+renderInventory();
+
+if (searchInput && window.location.hash === "#pesquisa") {
+  searchInput.focus();
+}
+
+// Cadastro de novos materiais e equipamentos
+const openItemFormButton = document.getElementById("open-item-form");
+const itemFormSection = document.getElementById("item-form-section");
+const itemForm = document.getElementById("item-form");
+const cancelItemFormButton = document.getElementById("cancel-item-form");
+
+if (openItemFormButton && itemFormSection) {
+  openItemFormButton.addEventListener("click", () => {
+    itemFormSection.hidden = false;
+
+    itemFormSection.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+
+    const itemIdInput = document.getElementById("item-id");
+
+    if (itemIdInput) {
+      itemIdInput.focus();
+    }
+  });
+}
+
+// Cancelar cadastro
+if (cancelItemFormButton && itemFormSection && itemForm) {
+  cancelItemFormButton.addEventListener("click", () => {
+    itemForm.reset();
+    itemFormSection.hidden = true;
+  });
+}
+
+// Salvar novo item
+if (itemForm && itemFormSection) {
+  itemForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    const idInput = document.getElementById("item-id");
+    const nameInput = document.getElementById("item-name");
+    const typeInput = document.getElementById("item-type");
+    const statusInput = document.getElementById("item-status");
+
+    if (!idInput || !nameInput || !typeInput || !statusInput) return;
+
+    const id = idInput.value.trim().toUpperCase();
+    const name = nameInput.value.trim();
+    const type = typeInput.value;
+    const status = statusInput.value;
+
+    if (!id || !name) {
+      alert("Preencha o código e o nome do item.");
+      return;
+    }
+
+    const duplicate = inventoryItems.some(
+      item => item.id.toLowerCase() === id.toLowerCase()
+    );
+
+    if (duplicate) {
+      alert("Já existe um item cadastrado com esse código.");
+      idInput.focus();
+      return;
+    }
+
+    const newItem = { id, name, type, status };
+
+    inventoryItems.push(newItem);
+
+    if (!saveInventory()) {
+      inventoryItems.pop();
+      return;
+    }
+
+    updateInventoryStats();
+
+    if (searchInput) searchInput.value = "";
+    if (statusFilter) statusFilter.value = "";
+
+    renderInventory();
+
+    itemForm.reset();
+    itemFormSection.hidden = true;
+
+    alert("Item cadastrado com sucesso!");
+
+    const inventoryCard = document.querySelector(".inventory-card");
+
+    if (inventoryCard) {
+      inventoryCard.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    }
+  });
+}
+
+// Adicionar itens à solicitação e remover itens do estoque
 document.addEventListener("click", event => {
-  const button = event.target.closest("[data-add]");
-  if (!button) return;
+  const addButton = event.target.closest("[data-add]");
 
-  const id = button.dataset.add;
+  if (addButton) {
+    const id = addButton.dataset.add;
 
-  if (selectedItems.has(id)) {
-    selectedItems.delete(id);
-  } else {
-    selectedItems.add(id);
+    if (selectedItems.has(id)) {
+      selectedItems.delete(id);
+    } else {
+      selectedItems.add(id);
+    }
+
+    updateCart();
+    return;
   }
 
-  updateCart();
+  const removeButton = event.target.closest("[data-remove]");
+
+  if (removeButton) {
+    const id = removeButton.dataset.remove;
+
+    const itemIndex = inventoryItems.findIndex(
+      item => item.id === id
+    );
+
+    if (itemIndex === -1) return;
+
+    const item = inventoryItems[itemIndex];
+
+    const confirmed = confirm(
+      `Deseja realmente remover "${item.name}" (${item.id}) do estoque?`
+    );
+
+    if (!confirmed) return;
+
+    const removedItem = inventoryItems.splice(itemIndex, 1)[0];
+
+    if (!saveInventory()) {
+      inventoryItems.splice(itemIndex, 0, removedItem);
+      return;
+    }
+
+    selectedItems.delete(id);
+
+    updateInventoryStats();
+    renderInventory();
+    updateCart();
+
+    alert("Item removido com sucesso!");
+  }
 });
 
 // Carrossel de destaques
@@ -186,49 +432,53 @@ if (carouselTrack && carouselDots) {
   const slides = Array.from(carouselTrack.children);
   let currentSlide = 0;
 
-  slides.forEach((slide, index) => {
-    const dot = document.createElement("button");
-    dot.type = "button";
-    dot.className = "carousel-dot";
-    dot.setAttribute("aria-label", `Mostrar destaque ${index + 1}`);
+  if (slides.length > 0) {
+    slides.forEach((slide, index) => {
+      const dot = document.createElement("button");
 
-    dot.addEventListener("click", () => {
-      currentSlide = index;
-      updateCarousel();
+      dot.type = "button";
+      dot.className = "carousel-dot";
+      dot.setAttribute("aria-label", `Mostrar destaque ${index + 1}`);
+
+      dot.addEventListener("click", () => {
+        currentSlide = index;
+        updateCarousel();
+      });
+
+      carouselDots.appendChild(dot);
     });
 
-    carouselDots.appendChild(dot);
-  });
+    function updateCarousel() {
+      carouselTrack.style.transform =
+        `translateX(-${currentSlide * 100}%)`;
 
-  function updateCarousel() {
-    carouselTrack.style.transform = `translateX(-${currentSlide * 100}%)`;
+      carouselDots.querySelectorAll(".carousel-dot").forEach((dot, index) => {
+        dot.classList.toggle("active", index === currentSlide);
+      });
+    }
 
-    carouselDots.querySelectorAll(".carousel-dot").forEach((dot, index) => {
-      dot.classList.toggle("active", index === currentSlide);
-    });
+    const prevButton = document.getElementById("carousel-prev");
+    const nextButton = document.getElementById("carousel-next");
+
+    if (prevButton) {
+      prevButton.addEventListener("click", () => {
+        currentSlide = (currentSlide - 1 + slides.length) % slides.length;
+        updateCarousel();
+      });
+    }
+
+    if (nextButton) {
+      nextButton.addEventListener("click", () => {
+        currentSlide = (currentSlide + 1) % slides.length;
+        updateCarousel();
+      });
+    }
+
+    updateCarousel();
   }
-
-  const prevButton = document.getElementById("carousel-prev");
-  const nextButton = document.getElementById("carousel-next");
-
-  if (prevButton) {
-    prevButton.addEventListener("click", () => {
-      currentSlide = (currentSlide - 1 + slides.length) % slides.length;
-      updateCarousel();
-    });
-  }
-
-  if (nextButton) {
-    nextButton.addEventListener("click", () => {
-      currentSlide = (currentSlide + 1) % slides.length;
-      updateCarousel();
-    });
-  }
-
-  updateCarousel();
 }
 
-// Ativação e remoção de classes ao clicar nos cartões
+// Destaque interativo dos cartões
 document.querySelectorAll(".stat-card").forEach(card => {
   card.setAttribute("tabindex", "0");
 
@@ -244,7 +494,7 @@ document.querySelectorAll(".stat-card").forEach(card => {
   });
 });
 
-// Efeito de classe durante a rolagem
+// Efeito de rolagem
 window.addEventListener("scroll", () => {
   document.body.classList.toggle("has-scrolled", window.scrollY > 20);
 });

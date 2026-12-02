@@ -381,3 +381,190 @@ body.has-scrolled .topbar {
     height: 42px;
   }
 }
+
+/* Formulário de cadastro de itens */
+.register-card {
+  margin-bottom: 20px;
+}
+
+.register-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #34445c;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #dce3ed;
+  border-radius: 7px;
+  background: #fff;
+  color: #24344d;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  border-color: #3568d4;
+  box-shadow: 0 0 0 2px rgba(53, 104, 212, 0.12);
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
+.form-actions button,
+.heading-actions button {
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+
+.form-actions button:hover,
+.heading-actions button:hover {
+  box-shadow: 0 2px 5px rgba(30, 55, 90, 0.12);
+}
+
+.form-actions button:focus:not(:focus-visible),
+.heading-actions button:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.form-actions button:focus-visible,
+.heading-actions button:focus-visible {
+  outline: 2px solid #3568d4;
+  outline-offset: 3px;
+}
+
+/* Adaptação para celulares */
+@media (max-width: 760px) {
+  .register-form {
+    grid-template-columns: 1fr;
+  }
+
+  .form-actions {
+    flex-wrap: wrap;
+  }
+
+  .heading-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* Correção visual do formulário MANUVIA */
+#item-form-section .register-form {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 0 22px 22px;
+}
+
+#item-form-section .form-group {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px;
+}
+
+#item-form-section .form-group label {
+  display: block;
+  color: #526178;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#item-form-section .form-group input,
+#item-form-section .form-group select {
+  display: block;
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #dfe6ef;
+  border-radius: 7px;
+  background: #fff;
+  color: #40516a;
+  font-family: "DM Sans", Arial, sans-serif;
+  font-size: 12px;
+  outline: none;
+}
+
+#item-form-section .form-group input:focus,
+#item-form-section .form-group select:focus {
+  border-color: #3268d5;
+  box-shadow: 0 0 0 2px rgba(50, 104, 213, .12);
+}
+
+#item-form-section .form-actions {
+  display: flex;
+  gap: 10px;
+  grid-column: 1 / -1;
+}
+
+#item-form-section .form-actions button,
+.heading-actions .button {
+  box-shadow: none !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+#item-form-section .form-actions .button-primary,
+.heading-actions .button-primary {
+  background: #3268d5;
+  color: #fff;
+}
+
+@media (max-width: 760px) {
+  #item-form-section .register-form {
+    grid-template-columns: 1fr;
+  }
+}
+/* Ações da tabela de estoque */
+.item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.delete-item-button {
+  border: 1px solid #f0d4d4;
+  background: #fff5f5;
+  color: #c04b4b;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+
+.delete-item-button:hover {
+  background: #ffe8e8;
+  border-color: #e8baba;
+}
+
+@media (max-width: 760px) {
+  .item-actions {
+    gap: 6px;
+  }
+}
